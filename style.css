@@ -2594,3 +2594,53 @@ footer {
         right: 20px;
     }
 }
+
+/* Reliability and accessibility enhancements */
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 4px; }
+.reveal-on-scroll { opacity: 1; transform: none; }
+.reveal-on-scroll.will-reveal:not(.revealed) { opacity: 0; transform: translateY(35px); }
+.product-card { opacity: 1; transform: none; }
+.category-card { display: block; text-decoration: none; }
+.category-card:focus-visible .category-link-cta, .category-card:hover .category-link-cta { opacity: 1; transform: none; }
+.product-overlay-actions, .product-card:focus-within .product-overlay-actions { opacity: 1; transform: none; }
+.cart-drawer { visibility: hidden; height: 100dvh; }
+.cart-drawer.active { visibility: visible; }
+.cart-items-list { min-height: 0; overflow-y: auto; }
+.cart-drawer-footer { overflow-y: auto; max-height: 55dvh; }
+.coupon-form { margin: 12px 0; }
+.coupon-form label { font-size: .78rem; display: block; margin-bottom: 5px; }
+.coupon-form div { display: flex; gap: 8px; }
+.coupon-form input { min-width: 0; flex: 1; background: #1c2029; border: 1px solid var(--gold-border); color: #fff; padding: 8px; border-radius: 4px; }
+.coupon-form button { background: #d4af37; color: #111; border: none; border-radius: 4px; padding: 8px 14px; cursor: pointer; }
+.coupon-form p { font-size: .75rem; color: var(--gold-light); }
+.enquiry-dialog { color: #f1e6cc; background: #12141c; border: 1px solid #b3954e; border-radius: 12px; padding: 24px; width: min(500px, 92vw); max-height: 85dvh; margin: auto; overflow: auto; }
+.enquiry-dialog::backdrop { background: #060709cc; }
+.enquiry-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.enquiry-header button { color: white; background: transparent; border: 0; font-size: 30px; cursor: pointer; }
+.enquiry-dialog p { font-size: .9rem; }
+.enquiry-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; margin: 18px 0; background: #1b1d25; padding: 16px; border-radius: 6px; }
+.enquiry-dialog .btn-primary, .enquiry-dialog .btn-outline { width: 100%; margin-top: 8px; justify-content: center; }
+.wishlist-actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.wishlist-actions .btn-outline { padding: 8px 12px; font-size: .72rem; }
+.site-demo-note { font-size: .76rem; color: #c7bfae; max-width: 1200px; margin: 0 auto; padding: 16px 5%; text-align: center; }
+.footer-contact-info a { color: inherit; overflow-wrap: anywhere; }
+@media(max-width:900px) {
+ .nav-menu:not(.active) { visibility: hidden; pointer-events: none; }
+ .nav-menu.active { visibility: visible; max-height: calc(100dvh - 85px); overflow-y: auto; }
+ .modal-card { max-height: 88dvh; }
+}
+@media(max-width:600px) {
+ header nav { gap: 8px; padding-left: 4%; padding-right: 4%; }
+ .nav-actions { gap: 10px; }
+ .hero h1 { font-size: clamp(2rem, 10vw, 2.8rem); }
+ .hero-cta-group > a { width: 100%; justify-content: center; }
+ .category-link-cta { opacity: 1; transform: none; }
+ .lookbook-banner-content { padding: 22px; }
+ .enquiry-dialog { padding: 18px; }
+ .cart-drawer-header { padding: 16px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+ .reveal-on-scroll { opacity: 1 !important; transform: none !important; }
+}

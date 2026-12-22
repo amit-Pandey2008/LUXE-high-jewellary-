@@ -28,7 +28,7 @@ const PRODUCTS_DATA = [
         purity: "18K White Gold / VVS1",
         weight: "4.2 grams",
         image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80",
-        description: "A breathtaking lab-grown solitaire diamond with IF clarity set in an ethereal four-prong 18K white gold cathedral band. Designed to shine for eternity."
+        description: "A breathtaking lab-grown solitaire diamond with VVS1 clarity set in an ethereal four-prong 18K white gold cathedral band. Designed to shine for eternity."
     },
     {
         id: 3,
@@ -70,7 +70,7 @@ const PRODUCTS_DATA = [
         purity: "18K Gold & Natural Emerald",
         weight: "7.1 grams",
         image: "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=800&q=80",
-        description: "A vivid Columbian green emerald haloed by sparkling pavé diamonds set on a mirror-polished 18K yellow gold setting."
+        description: "A vivid Colombian green emerald haloed by sparkling pavé diamonds set on a mirror-polished 18K yellow gold setting."
     },
     {
         id: 6,
@@ -117,23 +117,27 @@ const PRODUCTS_DATA = [
 ];
 
 // STATE MANAGEMENT
-let cart = JSON.parse(localStorage.getItem("luxe_cart")) || [
-    {
-        id: 1,
-        name: "Aura Royale Gold Necklace",
-        price: 49999,
-        image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80",
-        purity: "22K Gold",
-        quantity: 1
-    }
-];
-
-let wishlist = JSON.parse(localStorage.getItem("luxe_wishlist")) || [2];
+function readStorage(key) {
+    try { const value = JSON.parse(localStorage.getItem(key)); return Array.isArray(value) ? value : []; } catch { return []; }
+}
+function writeStorage(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+const MAX_QUANTITY = 99;
+const config = window.LUXE_CONFIG || {};
+const money = amount => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
+let cart = readStorage("luxe_cart_v2").flatMap(item => {
+    const p = PRODUCTS_DATA.find(product => product.id === item?.id);
+    return p && Number.isInteger(item.quantity) && item.quantity > 0 ? [{...p, quantity: Math.min(MAX_QUANTITY, item.quantity)}] : [];
+});
+let wishlist = [...new Set(readStorage("luxe_wishlist_v2").filter(id => PRODUCTS_DATA.some(p => p.id === id)))];
+let appliedCoupon = "";
+const COUPONS = { ROYAL20: 0.20, ROYAL15: 0.15 };
 const FREE_SHIPPING_THRESHOLD = 50000;
 
 // DOM READY INITIALIZATION
 document.addEventListener("DOMContentLoaded", () => {
+    initBusiness();
     initNavigation();
+    initEnquiry();
     initScrollHeader();
     renderProducts("all");
     initFilterTabs();
@@ -156,6 +160,7 @@ function initNavigation() {
     if (mobileMenuBtn && navLinks) {
         mobileMenuBtn.addEventListener("click", () => {
             navLinks.classList.toggle("active");
+            mobileMenuBtn.setAttribute("aria-expanded", String(navLinks.classList.contains("active")));
             const icon = mobileMenuBtn.querySelector("i");
             if (icon) {
                 icon.classList.toggle("fa-bars");
@@ -167,6 +172,7 @@ function initNavigation() {
         navLinks.querySelectorAll("a").forEach(link => {
             link.addEventListener("click", () => {
                 navLinks.classList.remove("active");
+                mobileMenuBtn.setAttribute("aria-expanded", "false");
                 const icon = mobileMenuBtn.querySelector("i");
                 if (icon) {
                     icon.classList.add("fa-bars");
@@ -203,7 +209,7 @@ function renderProducts(category = "all") {
     filtered.forEach((product, index) => {
         const isWishlisted = wishlist.includes(product.id);
         const card = document.createElement("div");
-        card.className = "product-card reveal-on-scroll";
+        card.className = "product-card";
         card.style.animationDelay = `${index * 0.08}s`;
 
         // Format currency INR
@@ -213,7 +219,7 @@ function renderProducts(category = "all") {
         card.innerHTML = `
             <div class="product-media">
                 <span class="product-tag">${product.tag}</span>
-                <button class="wishlist-btn ${isWishlisted ? 'active' : ''}" data-id="${product.id}" aria-label="Add to Wishlist">
+                <button class="wishlist-btn ${isWishlisted ? 'active' : ''}" data-id="${product.id}" aria-label="${isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}" aria-pressed="${isWishlisted}">
                     <i class="${isWishlisted ? 'fa-solid fa-heart' : 'fa-regular fa-heart'}"></i>
                 </button>
                 <img src="${product.image}" alt="${product.name}" loading="lazy">
@@ -225,14 +231,7 @@ function renderProducts(category = "all") {
             </div>
             <div class="product-details">
                 <div class="product-rating">
-                    <div class="stars">
-                        <i class="fa-solid fa-star"></i>
-                        <i class="fa-solid fa-star"></i>
-                        <i class="fa-solid fa-star"></i>
-                        <i class="fa-solid fa-star"></i>
-                        <i class="fa-solid fa-star"></i>
-                    </div>
-                    <span>(${product.reviewsCount})</span>
+                    <span class="stars" aria-label="Sample rating ${product.rating} out of 5"><i class="fa-solid fa-star"></i> ${product.rating.toFixed(1)}</span><span>(${product.reviewsCount})</span>
                 </div>
                 <span class="product-purity-label">${product.purity}</span>
                 <h3 class="product-title">${product.name}</h3>
@@ -281,15 +280,18 @@ function attachProductCardEvents() {
 
 // CATEGORY FILTER TABS
 function initFilterTabs() {
-    const tabs = document.querySelectorAll(".filter-tab");
-    tabs.forEach(tab => {
-        tab.addEventListener("click", () => {
-            tabs.forEach(t => t.classList.remove("active"));
-            tab.classList.add("active");
-            const cat = tab.getAttribute("data-category");
-            renderProducts(cat);
+    const tabs = [...document.querySelectorAll(".filter-tab")];
+    function select(cat) {
+        tabs.forEach(tab => {
+            const active = tab.dataset.category === cat;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-pressed", String(active));
         });
-    });
+        renderProducts(cat);
+    }
+    tabs.forEach(tab => tab.addEventListener("click", () => select(tab.dataset.category)));
+    document.querySelectorAll("[data-filter-link]").forEach(link => link.addEventListener("click", () => select(link.dataset.filterLink)));
+    select("all");
 }
 
 // CART ENGINE
@@ -297,17 +299,18 @@ function addToCart(productId, quantity = 1, customPurity = null) {
     const product = PRODUCTS_DATA.find(p => p.id === productId);
     if (!product) return;
 
-    const existingIndex = cart.findIndex(item => item.id === productId && (!customPurity || item.purity === customPurity));
+    quantity = Math.max(1, Math.min(MAX_QUANTITY, Number.isInteger(quantity) ? quantity : 1));
+    const existingIndex = cart.findIndex(item => item.id === productId);
 
     if (existingIndex > -1) {
-        cart[existingIndex].quantity += quantity;
+        cart[existingIndex].quantity = Math.min(MAX_QUANTITY, cart[existingIndex].quantity + quantity);
     } else {
         cart.push({
             id: product.id,
             name: product.name,
             price: product.price,
             image: product.image,
-            purity: customPurity || product.purity,
+            purity: product.purity,
             quantity: quantity
         });
     }
@@ -320,7 +323,7 @@ function addToCart(productId, quantity = 1, customPurity = null) {
 
 function updateCartQuantity(index, delta) {
     if (!cart[index]) return;
-    cart[index].quantity += delta;
+    cart[index].quantity = Math.min(MAX_QUANTITY, cart[index].quantity + delta);
     if (cart[index].quantity <= 0) {
         cart.splice(index, 1);
         showToast("Item removed from bag", "info");
@@ -339,7 +342,7 @@ function removeFromCart(index) {
 }
 
 function saveCart() {
-    localStorage.setItem("luxe_cart", JSON.stringify(cart));
+    writeStorage("luxe_cart_v2", cart);
 }
 
 function updateCartUI() {
@@ -366,7 +369,11 @@ function updateCartUI() {
     const formattedSubtotal = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(subtotal);
 
     if (cartSubtotalEl) cartSubtotalEl.textContent = formattedSubtotal;
-    if (cartTotalEl) cartTotalEl.textContent = formattedSubtotal;
+    const discount = Math.round(subtotal * (COUPONS[appliedCoupon] || 0));
+    if (cartTotalEl) cartTotalEl.textContent = money(subtotal - discount);
+    document.getElementById("discountRow").hidden = !discount;
+    document.getElementById("discountAmount").textContent = "-" + money(discount);
+    document.getElementById("shippingAmount").textContent = subtotal >= FREE_SHIPPING_THRESHOLD ? "Complimentary" : "To be confirmed";
 
     // Free shipping calculation
     if (freeShippingProgress && freeShippingText) {
@@ -375,7 +382,7 @@ function updateCartUI() {
             freeShippingText.innerHTML = `<span><i class="fa-solid fa-circle-check"></i> You've unlocked <strong>Complimentary Insured Shipping!</strong></span>`;
         } else {
             const diff = FREE_SHIPPING_THRESHOLD - subtotal;
-            const percentage = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+            const percentage = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
             freeShippingProgress.style.width = `${percentage}%`;
             const formattedDiff = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(diff);
             freeShippingText.innerHTML = `Add <strong>${formattedDiff}</strong> more for <strong>Free Insured Express Delivery</strong>`;
@@ -442,10 +449,7 @@ function initCartDrawer() {
     if (checkoutBtn) {
         checkoutBtn.addEventListener("click", () => {
             if (cart.length === 0) return;
-            showToast("Redirecting to 256-Bit SSL Encrypted Checkout...", "success");
-            setTimeout(() => {
-                alert("Thank you for choosing LUXE! In production, this proceeds to the Razorpay/Stripe luxury gateway.");
-            }, 1000);
+            openEnquiry();
         });
     }
 }
@@ -454,7 +458,10 @@ function openCartDrawer() {
     const drawer = document.getElementById("cartDrawer");
     const overlay = document.getElementById("cartOverlay");
     if (drawer && overlay) {
+        drawer.inert = false;
+        drawer.setAttribute("aria-hidden", "false");
         drawer.classList.add("active");
+        document.getElementById("closeCartBtn").focus();
         overlay.classList.add("active");
         document.body.style.overflow = "hidden";
     }
@@ -465,6 +472,8 @@ function closeCartDrawer() {
     const overlay = document.getElementById("cartOverlay");
     if (drawer && overlay) {
         drawer.classList.remove("active");
+        drawer.inert = true;
+        drawer.setAttribute("aria-hidden", "true");
         overlay.classList.remove("active");
         document.body.style.overflow = "";
     }
@@ -488,8 +497,8 @@ function initQuickViewModal() {
             if (!currentQuickViewProduct) return;
             const selectedPurity = document.querySelector(".purity-option.active")?.dataset.purity || currentQuickViewProduct.purity;
             const qty = parseInt(document.getElementById("modalQuantityInput")?.value || "1");
-            addToCart(currentQuickViewProduct.id, qty, selectedPurity);
             closeQuickView();
+            addToCart(currentQuickViewProduct.id, qty);
         });
     }
 
@@ -505,7 +514,7 @@ function initQuickViewModal() {
         });
         plusBtn.addEventListener("click", () => {
             let val = parseInt(qtyInput.value) || 1;
-            qtyInput.value = val + 1;
+            qtyInput.value = Math.min(MAX_QUANTITY, val + 1);
         });
     }
 }
@@ -520,6 +529,7 @@ function openQuickView(productId) {
 
     // Fill Details
     document.getElementById("modalProductImg").src = product.image;
+    document.getElementById("modalProductImg").alt = product.name;
     document.getElementById("modalProductTag").textContent = product.tag;
     document.getElementById("modalProductTitle").textContent = product.name;
     document.getElementById("modalProductDesc").textContent = product.description;
@@ -529,18 +539,11 @@ function openQuickView(productId) {
     document.getElementById("modalWeight").textContent = product.weight;
     document.getElementById("modalQuantityInput").value = 1;
 
-    // Metal Options selection
-    const purityOptions = document.querySelectorAll(".purity-option");
-    purityOptions.forEach(opt => {
-        opt.classList.remove("active");
-        opt.onclick = () => {
-            purityOptions.forEach(o => o.classList.remove("active"));
-            opt.classList.add("active");
-        };
-    });
-    if (purityOptions.length > 0) purityOptions[0].classList.add("active");
-
+    // Purity is the actual listed product specification, not a selectable price-free variant.
+    modal.inert = false;
+    modal.setAttribute("aria-hidden", "false");
     modal.classList.add("active");
+    document.getElementById("closeQuickViewBtn").focus();
     document.body.style.overflow = "hidden";
 }
 
@@ -548,22 +551,40 @@ function closeQuickView() {
     const modal = document.getElementById("quickViewModal");
     if (modal) {
         modal.classList.remove("active");
+        modal.inert = true;
+        modal.setAttribute("aria-hidden", "true");
         document.body.style.overflow = "";
     }
 }
 
 // WISHLIST LOGIC
 function initWishlist() {
-    const wishlistTriggers = document.querySelectorAll(".open-wishlist-btn");
-    wishlistTriggers.forEach(btn => {
-        btn.addEventListener("click", () => {
-            if (wishlist.length === 0) {
-                showToast("Your royal wishlist is currently empty.", "info");
-            } else {
-                showToast(`You have ${wishlist.length} heirloom pieces saved in your Wishlist.`, "info");
-            }
-        });
-    });
+    document.querySelectorAll(".open-wishlist-btn").forEach(btn => btn.addEventListener("click", openWishlist));
+    document.getElementById("closeWishlistBtn").addEventListener("click", closeWishlist);
+    document.getElementById("wishlistOverlay").addEventListener("click", closeWishlist);
+}
+function openWishlist() {
+    closeCartDrawer();
+    renderWishlist();
+    const drawer = document.getElementById("wishlistDrawer");
+    drawer.inert = false; drawer.setAttribute("aria-hidden","false");
+    drawer.classList.add("active");
+    document.getElementById("wishlistOverlay").classList.add("active");
+    document.body.style.overflow = "hidden";
+    document.getElementById("closeWishlistBtn").focus();
+}
+function closeWishlist() {
+    const drawer = document.getElementById("wishlistDrawer");
+    drawer.classList.remove("active"); drawer.inert = true; drawer.setAttribute("aria-hidden","true");
+    document.getElementById("wishlistOverlay").classList.remove("active");
+    document.body.style.overflow = "";
+}
+function renderWishlist() {
+    const list = document.getElementById("wishlistItems");
+    const items = PRODUCTS_DATA.filter(p => wishlist.includes(p.id));
+    list.innerHTML = items.length ? items.map(p => `<div class="cart-item"><img class="cart-item-img" src="${p.image}" alt="${p.name}"><div class="cart-item-info"><h4>${p.name}</h4><p>${money(p.price)}</p><div class="wishlist-actions"><button class="btn-outline" data-bag="${p.id}">Add to bag</button><button class="close-drawer-btn" data-remove="${p.id}" aria-label="Remove ${p.name}">&times;</button></div></div></div>`).join("") : '<p class="empty-cart-state">Your wishlist is empty. Save a piece using its heart button.</p>';
+    list.querySelectorAll("[data-bag]").forEach(b => b.onclick = () => {closeWishlist(); addToCart(+b.dataset.bag);});
+    list.querySelectorAll("[data-remove]").forEach(b => b.onclick = () => toggleWishlist(+b.dataset.remove));
 }
 
 function toggleWishlist(productId, btnElement) {
@@ -587,7 +608,9 @@ function toggleWishlist(productId, btnElement) {
         }
     }
 
-    localStorage.setItem("luxe_wishlist", JSON.stringify(wishlist));
+    writeStorage("luxe_wishlist_v2", wishlist);
+    document.querySelectorAll(".wishlist-btn").forEach(b => {const active = wishlist.includes(+b.dataset.id); b.classList.toggle("active", active); b.setAttribute("aria-pressed", String(active)); b.setAttribute("aria-label", active ? "Remove from Wishlist" : "Add to Wishlist"); b.innerHTML = `<i class="fa-${active?"solid":"regular"} fa-heart"></i>`;});
+    renderWishlist();
     updateWishlistUI();
 }
 
@@ -608,6 +631,7 @@ function initStatsCounter() {
     const statElements = document.querySelectorAll(".stat-number");
     if (statElements.length === 0) return;
 
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let hasAnimated = false;
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -640,42 +664,24 @@ function initStatsCounter() {
 // SCROLL REVEAL OBSERVER
 function initScrollAnimations() {
     const reveals = document.querySelectorAll(".reveal-on-scroll");
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add("revealed");
-                observer.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.15 });
-
-    reveals.forEach(el => observer.observe(el));
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+        if (entry.isIntersecting) { entry.target.classList.add("revealed"); observer.unobserve(entry.target); }
+    }), {threshold: 0.05});
+    reveals.forEach(el => {el.classList.add("will-reveal"); observer.observe(el);});
 }
 
 // NEWSLETTER WITH PROMO CODE
 function initNewsletter() {
     const form = document.getElementById("newsletterForm");
     if (!form) return;
-
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", e => {
         e.preventDefault();
-        const emailInput = form.querySelector("input[type='email']");
-        if (emailInput && emailInput.value.trim()) {
-            const email = emailInput.value.trim();
-            emailInput.value = "";
-            showToast("Welcome to LUXE Privilege! Code: ROYAL15 applied for 15% OFF.", "success");
-            
-            const successMsg = document.getElementById("newsletterSuccess");
-            if (successMsg) {
-                successMsg.style.display = "block";
-                successMsg.innerHTML = `
-                    <div class="coupon-box">
-                        <p><i class="fa-solid fa-gift"></i> VIP Privilege Unlocked for <strong>${email}</strong>!</p>
-                        <span>Use code: <strong>ROYAL15</strong> at checkout for 15% instant discount.</span>
-                    </div>
-                `;
-            }
-        }
+        if (!form.checkValidity()) return;
+        const message = document.getElementById("newsletterSuccess");
+        message.style.display = "block";
+        message.textContent = "Demo offer: use ROYAL15 in your shopping bag. No subscription was created.";
+        form.reset();
     });
 }
 
@@ -711,9 +717,10 @@ function showToast(message, type = "info") {
 
     toast.innerHTML = `
         <div class="toast-icon">${iconHtml}</div>
-        <div class="toast-msg">${message}</div>
+        <div class="toast-msg"></div>
     `;
 
+    toast.querySelector(".toast-msg").textContent = message;
     container.appendChild(toast);
 
     setTimeout(() => {
@@ -724,4 +731,61 @@ function showToast(message, type = "info") {
         toast.classList.remove("show");
         setTimeout(() => toast.remove(), 400);
     }, 3800);
+}
+
+// Merchant configuration and enquiry preview (no payment or remote submission).
+function initBusiness() {
+    const fields = {address: config.address, phone: config.phone, email: config.email, hours: config.hours};
+    for (const [key,value] of Object.entries(fields)) {
+        if (!value) continue;
+        document.querySelectorAll('[data-business="'+key+'"]').forEach(el => {
+            el.textContent = value;
+            if (key === "phone") el.href = "tel:"+value.replace(/[^+0-9]/g,"");
+            if (key === "email") el.href = "mailto:"+value;
+        });
+    }
+    const number = String(config.whatsapp || "").replace(/[^0-9]/g,"");
+    document.querySelectorAll('[data-contact="whatsapp"]').forEach(a => {
+        if (/^[1-9]\d{7,14}$/.test(number)) { a.href = "https://wa.me/"+number; a.target = "_blank"; a.rel = "noopener"; }
+        else { a.href="#contact"; a.setAttribute("aria-label","View contact details"); a.title="WhatsApp number not configured"; }
+    });
+    document.querySelectorAll("[data-social]").forEach(a => {
+        const url = config.social?.[a.dataset.social];
+        if (typeof url === "string" && /^https:\/\//.test(url)) {a.href=url;a.hidden=false;a.target="_blank";a.rel="noopener";}
+    });
+}
+function initEnquiry() {
+    const dialog = document.getElementById("enquiryDialog");
+    document.getElementById("couponForm").addEventListener("submit",e=>{
+        e.preventDefault();
+        const code = document.getElementById("couponInput").value.trim().toUpperCase();
+        appliedCoupon = Object.hasOwn(COUPONS,code) ? code : "";
+        document.getElementById("couponMessage").textContent = appliedCoupon ? "Sample discount applied." : code ? "Invalid code. No discount applied." : "Discount removed.";
+        updateCartUI();
+    });
+    document.getElementById("closeEnquiry").onclick = () => dialog.close();
+    dialog.addEventListener("close",()=> {document.body.style.overflow="";});
+    document.getElementById("downloadEnquiry").onclick = () => {
+        const file = new Blob([document.getElementById("enquirySummary").textContent],{type:"text/plain"});
+        const url=URL.createObjectURL(file); const a=document.createElement("a"); a.href=url; a.download="LUXE-enquiry.txt"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+    document.addEventListener("keydown", e => {
+        if(e.key !== "Escape" || dialog.open) return;
+        if(document.getElementById("quickViewModal").classList.contains("active")) closeQuickView();
+        else if(document.getElementById("wishlistDrawer").classList.contains("active")) closeWishlist();
+        else if(document.getElementById("cartDrawer").classList.contains("active")) closeCartDrawer();
+    });
+}
+function openEnquiry() {
+    if (!cart.length) return;
+    const subtotal = cart.reduce((sum,p)=>sum+p.price*p.quantity,0);
+    const discount = Math.round(subtotal*(COUPONS[appliedCoupon]||0));
+    const summary = ["LUXE — catalogue enquiry (not an order)",...cart.map(p=>p.name+" × "+p.quantity+" — "+money(p.price*p.quantity)),"Subtotal: "+money(subtotal),"Sample discount: "+money(discount),"Estimated items total: "+money(subtotal-discount),"Shipping: "+(subtotal>=FREE_SHIPPING_THRESHOLD?"Complimentary (sample)":"To be confirmed"),"Final price, tax, stock and delivery are subject to merchant confirmation."].join("\n");
+    document.getElementById("enquirySummary").textContent = summary;
+    const wa=document.getElementById("whatsappEnquiry"); const number=String(config.whatsapp||"").replace(/[^0-9]/g,"");
+    wa.hidden=!/^[1-9]\d{7,14}$/.test(number);
+    if(!wa.hidden) wa.href="https://wa.me/"+number+"?text="+encodeURIComponent(summary);
+    closeCartDrawer();
+    document.getElementById("enquiryDialog").showModal();
+    document.body.style.overflow="hidden";
 }
