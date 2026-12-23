@@ -2644,3 +2644,15 @@ footer {
  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
  .reveal-on-scroll { opacity: 1 !important; transform: none !important; }
 }
+/* Mobile Performance Optimization */
+@media (max-width: 768px) {
+    .hero-text {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    .hero-image-inner img {
+        animation: none !important;
+    }
+}
