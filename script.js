@@ -55,7 +55,7 @@ const PRODUCTS_DATA = [
         tag: "HANDCRAFTED",
         purity: "22K Yellow Gold",
         weight: "24.5 grams",
-        image: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80",
+        image: "https://images.unsplash.com/photo-1758995116383-f51775896add?auto=format&fit=crop&w=600&q=75",
         description: "Master artisan carved rigid cuff bangle reflecting ancient royal temple motifs with fine enamel detailing and security screw clasp."
     },
     {
