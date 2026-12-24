@@ -111,7 +111,7 @@ const PRODUCTS_DATA = [
         tag: "HOT",
         purity: "18K White Gold / 3.5ctw",
         weight: "12.0 grams",
-        image: "https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=800&q=80",
+       image: "https://images.unsplash.com/photo-1763029513623-37d488cb97b1?auto=format&fit=crop&w=600&q=75",
         description: "The classic tennis bracelet elevated to modern perfection. Features 50 round brilliant lab diamonds in continuous 4-prong claw settings."
     }
 ];
