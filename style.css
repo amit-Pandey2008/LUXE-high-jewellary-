@@ -620,7 +620,8 @@ header.scrolled nav {
     font-size: 1.1rem;
 }
 
-.badge-text-box h5 {
+.badge-text-box h5,
+.badge-text-box .badge-title {
     font-family: var(--font-body);
     font-size: 0.88rem;
     font-weight: 600;
@@ -774,7 +775,8 @@ header.scrolled nav {
     transform: rotateY(180deg);
 }
 
-.pillar-card h4 {
+.pillar-card h4,
+.pillar-card h3 {
     font-size: 1.25rem;
     margin-bottom: 8px;
 }
@@ -1236,7 +1238,8 @@ header.scrolled nav {
     margin-bottom: 10px;
 }
 
-.craftsmanship-floating-card h4 {
+.craftsmanship-floating-card h4,
+.craftsmanship-floating-card .craft-card-title {
     font-size: 1.2rem;
     margin-bottom: 4px;
 }
@@ -1286,7 +1289,8 @@ header.scrolled nav {
     margin-top: 3px;
 }
 
-.craft-feature-item h5 {
+.craft-feature-item h5,
+.craft-feature-item h3 {
     font-size: 1rem;
     margin-bottom: 4px;
     font-family: var(--font-body);
@@ -1450,7 +1454,8 @@ header.scrolled nav {
     object-fit: cover;
 }
 
-.reviewer-info h5 {
+.reviewer-info h5,
+.reviewer-info .reviewer-name {
     font-family: var(--font-body);
     font-size: 0.95rem;
     font-weight: 600;
@@ -1613,7 +1618,8 @@ footer {
     transform: translateY(-3px);
 }
 
-.footer-col h4 {
+.footer-col h4,
+.footer-col h2 {
     font-size: 1.2rem;
     color: var(--text-primary);
     margin-bottom: 22px;
@@ -1621,7 +1627,8 @@ footer {
     padding-bottom: 10px;
 }
 
-.footer-col h4::after {
+.footer-col h4::after,
+.footer-col h2::after {
     content: "";
     position: absolute;
     bottom: 0;
@@ -1744,7 +1751,8 @@ footer {
     justify-content: space-between;
 }
 
-.cart-drawer-header h3 {
+.cart-drawer-header h3,
+.cart-drawer-header h2 {
     font-size: 1.4rem;
     display: flex;
     align-items: center;
@@ -1908,7 +1916,8 @@ footer {
     opacity: 0.5;
 }
 
-.empty-cart-state h4 {
+.empty-cart-state h4,
+.empty-cart-state h3 {
     font-size: 1.3rem;
     margin-bottom: 8px;
 }
@@ -2655,4 +2664,23 @@ footer {
     .hero-image-inner img {
         animation: none !important;
     }
+}
+
+/* Accessible heading hierarchy without visual layout changes */
+.heading-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.craft-feature-item h3 {
+    color: inherit;
+    letter-spacing: inherit;
 }
